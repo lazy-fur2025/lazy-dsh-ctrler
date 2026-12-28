@@ -1,0 +1,7 @@
+<resources>
+    <string name="connect_shortcut">Remote control, open PC connection</string>
+    <string name="connect_computer">Connect to PC</string>
+    <string name="connect_computer_desc">USB or LAN · Manual control and DeepSeek assistance</string>
+    <string name="connect_install">Install the DSH Link companion from the same preview bundle and try again.</string>
+    <string name="connect_preview">DSH Link Preview</string>
+</resources>

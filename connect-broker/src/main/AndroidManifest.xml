@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <permission android:name="io.github.lazy.connect.OPEN" android:protectionLevel="signature"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
+    <uses-permission android:name="io.github.lazy.connect.OPEN"/>
+    <queries><package android:name="io.github.lazy.dsh.connectpreview"/></queries>
+    <application android:label="DSH Link" android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:allowBackup="false" android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="true">
+        <activity android:name=".ConnectActivity" android:exported="true"
+            android:permission="io.github.lazy.connect.OPEN" android:excludeFromRecents="true"
+            android:allowTaskReparenting="false" android:resizeableActivity="true"/>
+        <provider android:name=".UsbPairing" android:authorities="io.github.lazy.connect.usb"
+            android:permission="android.permission.DUMP" android:grantUriPermissions="false"
+            android:exported="true"/>
+    </application>
+</manifest>

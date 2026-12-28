@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../connect-windows/Desk.cs" Link="Desk.cs" />
+    <Compile Include="../connect-windows/Lan.cs" Link="Lan.cs" />
+    <Compile Include="../connect-windows/Identity.cs" Link="Identity.cs" />
+    <Compile Include="../connect-windows/Protocol.cs" Link="Protocol.cs" />
+  </ItemGroup>
+</Project>

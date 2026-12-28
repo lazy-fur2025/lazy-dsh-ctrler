@@ -1,0 +1,7 @@
+<resources>
+    <string name="connect_shortcut">Удалённое управление, подключение к ПК</string>
+    <string name="connect_computer">Подключить ПК</string>
+    <string name="connect_computer_desc">USB или LAN · Управление и помощь DeepSeek</string>
+    <string name="connect_install">Установите компонент DSH Link из того же комплекта и повторите попытку.</string>
+    <string name="connect_preview">DSH Link · Тест</string>
+</resources>

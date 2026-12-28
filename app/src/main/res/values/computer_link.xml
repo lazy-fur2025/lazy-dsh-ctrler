@@ -1,0 +1,7 @@
+<resources>
+    <string name="connect_shortcut">远控电脑，打开连接页面</string>
+    <string name="connect_computer">连接电脑</string>
+    <string name="connect_computer_desc">USB 或局域网 · 连接、操作与 DeepSeek 协助</string>
+    <string name="connect_install">请先安装配套的 DSH Link 组件，确认两款应用来自同一套体验包，再重新打开。</string>
+    <string name="connect_preview">DSH Link 体验版</string>
+</resources>
