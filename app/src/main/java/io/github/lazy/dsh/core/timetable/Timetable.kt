@@ -1,10 +1,6 @@
 package io.github.lazy.dsh.core.timetable
 
-/**
- * The school timetable (济宁医学院 教务系统), kept as plain data so the tools, the cache and the
- * .ics export all agree on one shape. Nothing here touches Android: parsing, week maths, the
- * 作息 table and the calendar come from the JSON the system's own list endpoint returns.
- */
+/** Shared local course data, timetable maths and calendar export. */
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -211,7 +207,7 @@ object TimetableText {
     }
 
     fun week(courses: List<Course>, week: Int, season: Season, term: Term): String {
-        val monday = term.mondayOf(week) ?: return "第 $week 周：这个学期的第一周还不确定（先 timetable_sync）"
+        val monday = term.mondayOf(week) ?: return "第 $week 周：这个学期的第一周还不确定（先导入课表）"
         val out = StringBuilder("第 $week 周  $monday → ${monday.plusDays(6)}")
         var any = false
         for (d in 0..6) {

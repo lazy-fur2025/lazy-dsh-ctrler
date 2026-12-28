@@ -12,9 +12,9 @@ import java.time.LocalDateTime
 class TimetableTest {
     private val body = """
         {"total":2,"rows":[
-          {"kcmc":"Java程序设计","teaxms":"葛敬军","jxcdmc":"C301\\303教室","xq":"1","jcdm":"0304",
+          {"kcmc":"Java程序设计","teaxms":"示例教师1","jxcdmc":"C301\\303教室","xq":"1","jcdm":"0304",
            "zc":"1","pkrq":"2026-09-07","jxhjmc":"理论教学","sknrjj":"JDBC1","jxbmc":"25计算机本-1"},
-          {"kcmc":"大学英语3","teaxms":"段梅青","jxcdmc":"C112\\116教室","xq":"4","jcdm":"0102",
+          {"kcmc":"大学英语3","teaxms":"示例教师2","jxcdmc":"C112\\116教室","xq":"4","jcdm":"0102",
            "zc":"1","pkrq":"2026-09-10","jxhjmc":"理论教学","sknrjj":"Unit 1","jxbmc":"25计算机本-1"}
         ]}
     """.trimIndent()
@@ -24,7 +24,7 @@ class TimetableTest {
         assertEquals(2, courses.size)
         val java = courses.first()
         assertEquals("Java程序设计", java.course)
-        assertEquals("葛敬军", java.teacher)
+        assertEquals("示例教师1", java.teacher)
         // The system separates the two room numbers with a backslash; it reads as a slash.
         assertEquals("C301/303教室", java.room)
         assertEquals(listOf(3, 4), java.periods)

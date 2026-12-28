@@ -11,8 +11,6 @@ import io.github.lazy.dsh.core.timetable.Season
 import io.github.lazy.dsh.core.timetable.Term
 import io.github.lazy.dsh.core.timetable.TimetableReminders
 import io.github.lazy.dsh.core.timetable.TimetableStore
-import io.github.lazy.dsh.core.timetable.TimetableSync
-import io.github.lazy.dsh.core.timetable.termIdFor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,13 +27,12 @@ import javax.inject.Inject
 
 /**
  * The 课表 page: the cached timetable, the week being looked at, and the few actions the screen
- * offers (sync, 作息, reminders, .ics export). The cache is plain files in [TimetableStore], so every
+ * offers ( 作息, reminders, .ics export). The cache is plain files in [TimetableStore], so every
  * mutation reloads it; there is no second copy to keep in sync.
  */
 @HiltViewModel
 class TimetableViewModel @Inject constructor(
     private val store: TimetableStore,
-    private val sync: TimetableSync,
     private val reminders: TimetableReminders,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
@@ -49,12 +46,10 @@ class TimetableViewModel @Inject constructor(
         val fetchedAt: String = "",
         val week: Int = 1,
         val maxWeek: Int = 1,
-        val syncing: Boolean = false,
         val loading: Boolean = true,
         val exams: List<io.github.lazy.dsh.core.timetable.Exam> = emptyList(),
         val examTerm: String = "",
         val examsFetchedAt: String = "",
-        val examIssue: String? = null,
     ) {
         val hasData: Boolean get() = courses.isNotEmpty()
         val today: LocalDate get() = LocalDate.now()
@@ -64,12 +59,7 @@ class TimetableViewModel @Inject constructor(
         val weekEmpty: Boolean get() = monday != null && courses.none { it.date == monday.toString() }
     }
 
-    enum class Reason { Network, NotTimetable, Empty, NoDates, Unknown }
-
     sealed interface Event {
-        data class Synced(val classes: Int) : Event
-        data class Failed(val reason: Reason, val detail: String? = null) : Event
-        data object NeedLogin : Event
         data object NotificationsOff : Event
         data class Exported(val file: File, val skipped: Int) : Event
         data class ExportFailed(val detail: String?) : Event
@@ -119,62 +109,6 @@ class TimetableViewModel @Inject constructor(
 
     fun thisWeek() = _state.update {
         it.copy(week = it.term.weekOf(LocalDate.now()).coerceIn(1, it.maxWeek))
-    }
-
-    private suspend fun syncExamData(term: String) {
-        when (val result = sync.syncExams(term)) {
-            is TimetableSync.ExamFetch.Ok -> {
-                reload()
-                _state.update { it.copy(examIssue = null) }
-            }
-            TimetableSync.ExamFetch.NotLoggedIn -> {
-                _state.update { it.copy(examIssue = context.getString(io.github.lazy.dsh.R.string.tt_exam_login)) }
-                _events.emit(Event.NeedLogin)
-            }
-            is TimetableSync.ExamFetch.Failed ->
-                _state.update { it.copy(examIssue = context.getString(io.github.lazy.dsh.R.string.tt_exam_failed)) }
-        }
-    }
-
-    fun syncExams() {
-        if (_state.value.syncing) return
-        _state.update { it.copy(syncing = true) }
-        viewModelScope.launch {
-            try { syncExamData(termIdFor(LocalDate.now())) }
-            finally { _state.update { it.copy(syncing = false) } }
-        }
-    }
-
-    fun syncNow() {
-        if (_state.value.syncing) return
-        _state.update { it.copy(syncing = true) }
-        viewModelScope.launch {
-            try {
-                val term = termIdFor(LocalDate.now())
-                when (val fetched = sync.fetch(term)) {
-                    is TimetableSync.Fetch.Ok -> when (val saved = sync.save(fetched.courses, term)) {
-                        is TimetableSync.Save.Ok -> {
-                            reload()
-                            _state.update { it.copy(week = saved.todayWeek.coerceIn(1, it.maxWeek)) }
-                            _events.emit(Event.Synced(saved.classes))
-                        }
-                        TimetableSync.Save.NoDates -> _events.emit(Event.Failed(Reason.NoDates))
-                    }
-                    is TimetableSync.Fetch.NotLoggedIn -> _events.emit(Event.NeedLogin)
-                    is TimetableSync.Fetch.NotTimetable ->
-                        _events.emit(Event.Failed(Reason.NotTimetable, fetched.snippet))
-                    is TimetableSync.Fetch.Empty -> _events.emit(Event.Failed(Reason.Empty))
-                    is TimetableSync.Fetch.Failed -> _events.emit(Event.Failed(Reason.Network, fetched.detail))
-                }
-                syncExamData(term)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _events.emit(Event.Failed(Reason.Unknown, e.message ?: e.javaClass.simpleName))
-            } finally {
-                _state.update { it.copy(syncing = false) }
-            }
-        }
     }
 
     fun setSeason(season: Season) {

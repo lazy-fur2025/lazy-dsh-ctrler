@@ -30,7 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -93,7 +92,7 @@ private val GRID_PAD = 0.dp
 /**
  * 课表: the week the user is looking at (the current one by default), drawn as five 90-minute rows
  * and seven day columns, with a tap on a class opening its details. The data is the cached list the
- * agent tools use; 同步 re-reads it from the 教务系统 through the built-in browser's session.
+ * agent tools use for local queries.
  */
 @Composable
 fun TimetableScreen(
@@ -106,7 +105,6 @@ fun TimetableScreen(
     var settings by remember { mutableStateOf(false) }
     var examTab by rememberSaveable { mutableStateOf(false) }
     var detail by remember { mutableStateOf<Course?>(null) }
-    var loginDialog by remember { mutableStateOf(false) }
     var notifDialog by remember { mutableStateOf(false) }
     var notificationsOk by remember { mutableStateOf(TimetableReminders.notificationsAllowed(context)) }
 
@@ -132,9 +130,6 @@ fun TimetableScreen(
     LaunchedEffect(Unit) {
         vm.events.collect { event ->
             when (event) {
-                is TimetableViewModel.Event.Synced -> toast(context, context.getString(R.string.tt_sync_done, event.classes))
-                is TimetableViewModel.Event.Failed -> toast(context, failureText(context, event.reason, event.detail))
-                TimetableViewModel.Event.NeedLogin -> loginDialog = true
                 TimetableViewModel.Event.NotificationsOff -> notifDialog = true
                 is TimetableViewModel.Event.Exported -> {
                     if (!shareIcs(context, event.file)) toast(context, context.getString(R.string.tt_export_failed, ""))
@@ -151,16 +146,6 @@ fun TimetableScreen(
             onBack = onBack,
             glass = true,
             actions = {
-                if (state.syncing) {
-                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Dsh.colors.labelSecondary)
-                    }
-                } else {
-                    IconBtn(
-                        R.drawable.dsw_refresh_outline, { if (examTab) vm.syncExams() else vm.syncNow() },
-                        contentDescription = stringResource(R.string.tt_sync),
-                    )
-                }
                 IconBtn(
                     R.drawable.dsw_sliders_two_outline, { settings = true },
                     contentDescription = stringResource(R.string.tt_settings),
@@ -180,15 +165,10 @@ fun TimetableScreen(
                     exams = state.exams,
                     term = state.examTerm,
                     fetchedAt = state.examsFetchedAt,
-                    issue = state.examIssue,
-                    syncing = state.syncing,
-                    onSync = vm::syncExams,
                 )
                 !state.hasData -> NoTimetable(
-                    syncing = state.syncing,
-                    onSync = vm::syncNow,
                     onAskAssistant = {
-                        onAskAssistant(context.getString(R.string.tt_login_prefill))
+                        onAskAssistant(context.getString(R.string.tt_import_prefill))
                     },
                 )
                 else -> TimetableBody(state, vm::previousWeek, vm::nextWeek, vm::thisWeek) { detail = it }
@@ -206,7 +186,6 @@ fun TimetableScreen(
                 if (on && !notificationsOk) askNotifications() else vm.setRemind(on)
             },
             onLead = vm::setLead,
-            onSync = vm::syncNow,
             onExport = vm::exportIcs,
             onAllowNotifications = ::askNotifications,
         )
@@ -214,26 +193,6 @@ fun TimetableScreen(
 
     detail?.let { course ->
         CourseSheet(course, state.season, onDismiss = { detail = null })
-    }
-
-    if (loginDialog) {
-        DDialog(
-            onDismiss = { loginDialog = false },
-            title = stringResource(R.string.tt_login_title),
-            buttons = {
-                Spacer(Modifier.weight(1f))
-                DButton(stringResource(R.string.cancel), { loginDialog = false }, variant = BtnVariant.Ghost)
-                DButton(stringResource(R.string.tt_ask_login), {
-                    loginDialog = false
-                    onAskAssistant(context.getString(R.string.tt_login_prefill))
-                })
-            },
-        ) {
-            Text(
-                stringResource(R.string.tt_login_body),
-                style = DshType.s14, color = Dsh.colors.labelSecondary,
-            )
-        }
     }
 
     if (notifDialog) {
@@ -521,8 +480,6 @@ private fun CourseCard(
 
 @Composable
 private fun NoTimetable(
-    syncing: Boolean,
-    onSync: () -> Unit,
     onAskAssistant: () -> Unit,
 ) {
     Column(
@@ -537,14 +494,7 @@ private fun NoTimetable(
             modifier = Modifier.padding(bottom = 18.dp),
         )
         DButton(
-            if (syncing) stringResource(R.string.tt_syncing) else stringResource(R.string.tt_sync_now),
-            onSync,
-            enabled = !syncing,
-            icon = R.drawable.dsw_refresh_outline,
-        )
-        Spacer(Modifier.height(8.dp))
-        DButton(
-            stringResource(R.string.tt_ask_login),
+            stringResource(R.string.tt_ask_import),
             onAskAssistant,
             variant = BtnVariant.Ghost,
             size = io.github.lazy.dsh.core.designsystem.BtnSize.Sm,
@@ -560,7 +510,6 @@ private fun TimetableSettingsSheet(
     onSeason: (Season) -> Unit,
     onRemind: (Boolean) -> Unit,
     onLead: (Int) -> Unit,
-    onSync: () -> Unit,
     onExport: () -> Unit,
     onAllowNotifications: () -> Unit,
 ) {
@@ -638,14 +587,6 @@ private fun TimetableSettingsSheet(
             }
 
             Spacer(Modifier.height(22.dp))
-            DButton(
-                if (state.syncing) stringResource(R.string.tt_syncing) else stringResource(R.string.tt_sync_now),
-                onSync,
-                Modifier.fillMaxWidth(),
-                enabled = !state.syncing,
-                icon = R.drawable.dsw_refresh_outline,
-            )
-            Spacer(Modifier.height(8.dp))
             DButton(
                 stringResource(R.string.tt_export),
                 onExport,
@@ -752,14 +693,6 @@ private fun fmtFetched(raw: String): String? =
     runCatching {
         DateTimeFormatter.ofPattern("M/d HH:mm").withZone(ZoneId.systemDefault()).format(Instant.parse(raw))
     }.getOrNull()
-
-private fun failureText(context: Context, reason: TimetableViewModel.Reason, detail: String?): String = when (reason) {
-    TimetableViewModel.Reason.Network -> context.getString(R.string.tt_sync_network, detail.orEmpty())
-    TimetableViewModel.Reason.NotTimetable -> context.getString(R.string.tt_sync_bad, detail?.take(120).orEmpty())
-    TimetableViewModel.Reason.Empty -> context.getString(R.string.tt_sync_empty)
-    TimetableViewModel.Reason.NoDates -> context.getString(R.string.tt_sync_no_dates)
-    TimetableViewModel.Reason.Unknown -> context.getString(R.string.tt_sync_failed, detail.orEmpty())
-}
 
 private fun toast(context: Context, text: String) {
     Toast.makeText(context, text, Toast.LENGTH_SHORT).show()

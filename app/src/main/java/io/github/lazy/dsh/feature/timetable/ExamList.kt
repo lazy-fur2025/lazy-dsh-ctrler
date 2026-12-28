@@ -15,7 +15,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.lazy.dsh.R
-import io.github.lazy.dsh.core.designsystem.DButton
 import io.github.lazy.dsh.core.designsystem.Dsh
 import io.github.lazy.dsh.core.designsystem.DshType
 import io.github.lazy.dsh.core.designsystem.KeyValue
@@ -30,9 +29,6 @@ internal fun ExamList(
     exams: List<Exam>,
     term: String,
     fetchedAt: String,
-    issue: String?,
-    syncing: Boolean,
-    onSync: () -> Unit,
 ) {
     val c = Dsh.colors
     LazyColumn(
@@ -48,14 +44,12 @@ internal fun ExamList(
                 if (fetchedAt.isNotBlank() && term != termIdFor(LocalDate.now())) {
                     Text(stringResource(R.string.tt_exam_old_term), style = DshType.xs13, color = c.amber)
                 }
-                issue?.let { Text(it, style = DshType.xs13, color = c.amber) }
                 if (exams.isEmpty()) {
                     Text(
                         stringResource(if (fetchedAt.isBlank()) R.string.tt_exam_not_synced else R.string.tt_exam_empty),
                         style = DshType.s14, color = c.labelSecondary,
                     )
                 }
-                DButton(stringResource(R.string.tt_exam_sync), onSync, enabled = !syncing)
             }
         }
         itemsIndexed(exams) { _, exam ->
